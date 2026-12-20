@@ -64,7 +64,7 @@ func BatasiPJ() gin.HandlerFunc {
 		cl := c.MustGet("claims").(*models.Claims)
 		if cl.Role == "pj" {
 			p := c.FullPath()
-			boleh := p == "/me" || p == "/logout" || p == "/locations" || p == "/barang/notif" || p == "/riwayat-pj" ||
+			boleh := p == "/me" || p == "/logout" || p == "/locations" || p == "/barang/notif" || strings.HasPrefix(p, "/riwayat-pj") ||
 				strings.HasPrefix(p, "/lebur") ||
 				strings.HasPrefix(p, "/penjualan") ||
 				strings.HasPrefix(p, "/talangan") ||

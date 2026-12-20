@@ -147,6 +147,7 @@ func Setup(r *gin.Engine, db *sql.DB) {
 
 	// Service
 	auth.GET("/riwayat-pj", controllers.RiwayatPJ(db))
+	auth.GET("/riwayat-pj/batch", controllers.RiwayatPJBatch(db))
 	auth.POST("/service", controllers.ServiceCreate(db))
 	auth.GET("/service", controllers.ServiceList(db))
 	auth.POST("/service/aksi", controllers.ServiceAksi(db))

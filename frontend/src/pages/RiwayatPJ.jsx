@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '../services/api'
-import { hariIni, awalBulan } from '../utils/format'
+import { hariIni, awalBulan, gram } from '../utils/format'
 import Pesan from '../components/common/Pesan'
 import BarisKosong from '../components/common/BarisKosong'
 
@@ -11,6 +11,8 @@ const JENIS = [
   ['service', 'Service'],
   ['talangan', 'Talangan'],
 ]
+const JENIS_BATCH = [['cuci', 'Cuci'], ['lebur', 'Lebur']]
+const g = (n) => (n == null ? '-' : `${gram(n)} g`)
 const LABEL_JENIS = { cuci: 'Cuci', lebur: 'Lebur', service: 'Service', talangan: 'Talangan' }
 // warna per jenis: cuci biru, lebur oranye, service hijau, talangan abu-abu
 const KELAS_JENIS = { cuci: 'tag info', lebur: 'tag warn', service: 'tag in', talangan: 'tag gray' }
@@ -19,6 +21,8 @@ const waktuTeks = (w) => new Date(w).toLocaleString('id-ID', { dateStyle: 'short
 
 // Riwayat PJ: semua aksi cuci, lebur, service, dan talangan, terbaru di atas.
 export default function RiwayatPJ() {
+  const [mode, setMode] = useState('aksi') // aksi | batch
+  const [buka, setBuka] = useState(null)
   const [jenis, setJenis] = useState('')
   const [dari, setDari] = useState(awalBulan())
   const [sampai, setSampai] = useState(hariIni())
@@ -28,18 +32,20 @@ export default function RiwayatPJ() {
 
   const muat = useCallback(() => {
     const p = new URLSearchParams()
-    if (jenis) p.set('jenis', jenis)
+    if (mode === 'batch') p.set('jenis', jenis || 'cuci')
+    else if (jenis) p.set('jenis', jenis)
     if (dari) p.set('dari', dari)
     if (sampai) p.set('sampai', sampai)
     setLoading(true)
-    api(`/riwayat-pj?${p.toString()}`)
+    api(`${mode === 'batch' ? '/riwayat-pj/batch' : '/riwayat-pj'}?${p.toString()}`)
       .then((d) => {
         setRows(d)
+        setBuka(null)
         setError('')
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
-  }, [jenis, dari, sampai])
+  }, [mode, jenis, dari, sampai])
 
   useEffect(() => {
     muat()
@@ -51,9 +57,16 @@ export default function RiwayatPJ() {
       <div className="card">
         <div className="form-grid">
           <div>
+            <label>Tampilan</label>
+            <select value={mode} onChange={(e) => { setMode(e.target.value); setRows([]); if (e.target.value === 'batch' && !['cuci', 'lebur'].includes(jenis)) setJenis('cuci') }}>
+              <option value="aksi">Per aksi</option>
+              <option value="batch">Per batch</option>
+            </select>
+          </div>
+          <div>
             <label>Jenis</label>
             <select value={jenis} onChange={(e) => setJenis(e.target.value)}>
-              {JENIS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              {(mode === 'batch' ? JENIS_BATCH : JENIS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           <div>
@@ -65,8 +78,48 @@ export default function RiwayatPJ() {
             <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} />
           </div>
         </div>
-        <p className="muted">Riwayat proses cuci, lebur, service, dan talangan beserta siapa yang mengerjakannya. Maksimal 500 catatan terbaru.</p>
+        <p className="muted">Riwayat proses cuci, lebur, service, dan talangan beserta siapa yang mengerjakannya. {mode === 'batch' ? 'Per batch: klik baris untuk melihat urutan aksinya. Maksimal 200 batch terbaru.' : 'Maksimal 500 catatan terbaru.'}</p>
       </div>
+      {mode === 'batch' ? (
+        <div className="card table-wrap" style={{ marginTop: 16 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Batch</th><th>Tanggal</th><th>Status</th><th>Barang</th><th>Berat awal</th>
+                <th>{jenis === 'lebur' ? 'Leburan kotor' : 'Berat sesudah'}</th><th>Susut</th>
+                <th>{jenis === 'lebur' ? 'Cukim' : 'Pencuci'}</th><th>Dibuat oleh</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 && <BarisKosong kolom={9}>{loading ? 'Memuat...' : 'Belum ada batch pada periode ini'}</BarisKosong>}
+              {rows.map((b) => [
+                <tr key={b.id} onClick={() => setBuka(buka === b.id ? null : b.id)} style={{ cursor: 'pointer' }}>
+                  <td>#{b.id}</td>
+                  <td>{new Date(b.tanggal).toLocaleDateString('id-ID')}</td>
+                  <td><span className={b.status === 'void' || b.status === 'batal' ? 'tag gray' : 'tag info'}>{b.status}</span></td>
+                  <td>{b.jumlah}</td>
+                  <td>{g(b.berat_awal)}</td>
+                  <td>{g(b.berat_akhir)}</td>
+                  <td>{g(b.susut)}</td>
+                  <td>{b.jenis === 'lebur' ? (b.cukim_berat == null ? '-' : `${g(b.cukim_berat)} ${b.cukim_karat || ''}`) : (b.pencuci || '-')}</td>
+                  <td>{b.pembuat || '-'}</td>
+                </tr>,
+                buka === b.id && (
+                  <tr key={`${b.id}-aksi`}>
+                    <td colSpan={9}>
+                      {b.catatan && <p className="muted">Catatan: {b.catatan}</p>}
+                      {b.aksi.length === 0 && <p className="muted">Belum ada catatan aksi untuk batch ini.</p>}
+                      {b.aksi.map((a, i) => (
+                        <div key={i}>{waktuTeks(a.waktu)} · {a.aksi}{a.detail ? ` (${a.detail})` : ''} · {a.oleh || '-'}</div>
+                      ))}
+                    </td>
+                  </tr>
+                ),
+              ])}
+            </tbody>
+          </table>
+        </div>
+      ) : (
       <div className="card table-wrap" style={{ marginTop: 16 }}>
         <table>
           <thead>
@@ -94,6 +147,7 @@ export default function RiwayatPJ() {
           </tbody>
         </table>
       </div>
+      )}
     </>
   )
 }
