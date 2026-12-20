@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -66,9 +67,11 @@ var labelAksiRiwayat = map[string]string{
 var labelDetailRiwayat = []struct{ kunci, label string }{
 	{"pencuci", "Pencuci"}, {"jumlah", "Jumlah"}, {"dikembalikan", "Dikembalikan"}, {"susut", "Susut (g)"},
 	{"sisa", "Sisa"}, {"alasan", "Alasan"}, {"reason", "Alasan"}, {"note", "Catatan"}, {"catatan", "Catatan"},
-	{"nominal", "Nominal"}, {"saldo", "Saldo"}, {"bp", "BP"}, {"dari", "Dari status"}, {"stok_id", "Stok"},
+	{"nominal", "Nominal"}, {"saldo", "Saldo"}, {"harga_beli", "Harga"}, {"bp", "BP"}, {"dari", "Dari status"}, {"stok_id", "Stok"},
 	{"nama_barang", "Barang"}, {"queued_date", "Tanggal antre"},
 }
+
+var uangRiwayat = map[string]bool{"nominal": true, "saldo": true, "harga_beli": true}
 
 type barisRiwayatPJ struct {
 	ID     int64     `json:"id"`
@@ -108,7 +111,14 @@ func ringkasDetail(baru sql.NullString) string {
 			continue
 		}
 		switch x := v.(type) {
-		case string, float64, bool:
+		case float64:
+			// %v memakai notasi ilmiah mulai 1 juta (1.1885e+07), jadi angka dicetak manual
+			teks := strconv.FormatFloat(x, 'f', -1, 64)
+			if uangRiwayat[k.kunci] {
+				teks = utils.RupiahTeks(x)
+			}
+			bagian = append(bagian, k.label+": "+teks)
+		case string, bool:
 			bagian = append(bagian, fmt.Sprintf("%s: %v", k.label, x))
 		}
 	}
