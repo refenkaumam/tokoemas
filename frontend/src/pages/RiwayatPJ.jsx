@@ -13,6 +13,8 @@ const JENIS = [
 ]
 const JENIS_BATCH = [['cuci', 'Cuci'], ['lebur', 'Lebur']]
 const g = (n) => (n == null ? '-' : `${gram(n)} g`)
+// susut negatif berarti berat bertambah (pasang permata, patri), ditulis sebagai tambah seperti di form input berat
+const susutTeks = (n) => (n == null ? '-' : n < 0 ? `+${gram(-n)} g (tambah)` : `${gram(n)} g`)
 const LABEL_JENIS = { cuci: 'Cuci', lebur: 'Lebur', service: 'Service', talangan: 'Talangan' }
 // warna per jenis: cuci biru, lebur oranye, service hijau, talangan abu-abu
 const KELAS_JENIS = { cuci: 'tag info', lebur: 'tag warn', service: 'tag in', talangan: 'tag gray' }
@@ -100,7 +102,7 @@ export default function RiwayatPJ() {
                   <td>{b.jumlah}</td>
                   <td>{g(b.berat_awal)}</td>
                   <td>{g(b.berat_akhir)}</td>
-                  <td>{g(b.susut)}</td>
+                  <td className={b.susut < 0 ? 'neg' : undefined}>{susutTeks(b.susut)}</td>
                   <td>{b.jenis === 'lebur' ? (b.cukim_berat == null ? '-' : `${g(b.cukim_berat)} ${b.cukim_karat || ''}`) : (b.pencuci || '-')}</td>
                   <td>{b.pembuat || '-'}</td>
                 </tr>,
@@ -108,6 +110,37 @@ export default function RiwayatPJ() {
                   <tr key={`${b.id}-aksi`}>
                     <td colSpan={9}>
                       {b.catatan && <p className="muted">Catatan: {b.catatan}</p>}
+                      <b>Barang dalam batch ({b.barang.length})</b>
+                      {b.barang.length === 0 ? (
+                        <p className="muted">Rincian barang tidak tersedia untuk batch ini.</p>
+                      ) : (
+                        <table className="tetap" style={{ margin: '6px 0 12px' }}>
+                          <thead>
+                            <tr>
+                              <th>Kode</th><th>Barang</th><th>Kadar</th>
+                              <th className="num">Berat awal</th>
+                              {b.jenis === 'cuci' && <><th className="num">Berat sesudah</th><th className="num">Susut</th></>}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {b.barang.map((x) => (
+                              <tr key={x.id}>
+                                <td>{x.item_no || '-'}</td>
+                                <td>{x.item_name}</td>
+                                <td>{x.karat || '-'}</td>
+                                <td className="num">{g(x.berat_awal)}</td>
+                                {b.jenis === 'cuci' && (
+                                  <>
+                                    <td className="num">{g(x.berat_akhir)}</td>
+                                    <td className={x.susut < 0 ? 'num neg' : 'num'}>{susutTeks(x.susut)}</td>
+                                  </>
+                                )}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                      <b>Urutan aksi</b>
                       {b.aksi.length === 0 && <p className="muted">Belum ada catatan aksi untuk batch ini.</p>}
                       {b.aksi.map((a, i) => (
                         <div key={i}>{waktuTeks(a.waktu)} · {a.aksi}{a.detail ? ` (${a.detail})` : ''} · {a.oleh || '-'}</div>
