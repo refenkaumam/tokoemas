@@ -47,6 +47,7 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
   const sudahDiinput = dalamAntrian.filter((r) => sementara[r.id] !== undefined)
   const belumDiinput = dalamAntrian.filter((r) => sementara[r.id] === undefined)
   const giliran = editId !== null ? dalamAntrian.find((r) => r.id === editId) : belumDiinput.find((r) => r.id === pilihId) || belumDiinput[0]
+  const barangLain = giliran ? belumDiinput.filter((r) => r.id !== giliran.id) : []
   const selesaiInput = sedangInput && dalamAntrian.length > 0 && belumDiinput.length === 0 && editId === null
 
   // memakai filter yang sama dengan Daftar Cuci di atas; barang yang sudah diinput beratnya disembunyikan
@@ -162,14 +163,21 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
     setSementara((p) => ({ ...p, [r.id]: v }))
   }
 
-  // barang dikembalikan ke daftar pencuci dan akan diinput lagi saat gilirannya tiba
+  // input ulang: berat lama tetap tersimpan di penyimpanan sementara (ikut total) sampai diganti lewat Next
   function keluarkanDariSementara(r) {
-    setSementara((p) => {
-      const n = { ...p }
-      delete n[r.id]
-      return n
-    })
+    setPilihId(null)
     setEditId(r.id)
+  }
+
+  function batalInputUlang() {
+    setEditId(null)
+    setPilihId(null)
+  }
+
+  // pindah ke barang lain yang belum diinput; barang yang sedang diinput ulang tetap memakai berat lamanya
+  function pilihBarangLain(id) {
+    setEditId(null)
+    setPilihId(id)
   }
 
   async function selesaiBarang(e) {
@@ -280,12 +288,12 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
             <b>{giliran.item_no} {giliran.item_name} {giliran.karat}</b>
             <span className="muted"> · berat awal {gram(giliran.berat_awal)} g · {giliran.asal}</span>
           </div>
-          {editId === null && belumDiinput.length > 1 && (
+          {barangLain.length > 0 && (
             <div style={{ marginBottom: 8 }}>
-              <div className="muted">Klik barang lain kalau mau diinput lebih dulu ({belumDiinput.length - 1} barang lagi):</div>
+              <div className="muted">Klik barang lain kalau mau diinput lebih dulu ({barangLain.length} barang lagi):</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                {belumDiinput.filter((r) => r.id !== giliran.id).map((r) => (
-                  <button key={r.id} type="button" className="mini" onClick={() => setPilihId(r.id)}>
+                {barangLain.map((r) => (
+                  <button key={r.id} type="button" className="mini" onClick={() => pilihBarangLain(r.id)}>
                     {r.item_no} {r.item_name} {r.karat} · {gram(r.berat_awal)} g
                   </button>
                 ))}
@@ -316,7 +324,8 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
           </div>
           {galat && <p className="muted" style={{ color: 'var(--err-text)' }}>{galat}</p>}
           <div className="aksi-tombol">
-            <button type="submit">{belumDiinput.length <= 1 && editId === null ? 'Next (barang terakhir)' : 'Next'}</button>
+            <button type="submit">{editId !== null ? 'Simpan perubahan' : belumDiinput.length <= 1 ? 'Next (barang terakhir)' : 'Next'}</button>
+            {editId !== null && <button type="button" className="mini" onClick={batalInputUlang}>Batal input ulang</button>}
             <button type="button" className="mini" onClick={batalInput}>Batalkan input berat</button>
           </div>
         </form>
@@ -356,7 +365,7 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
                       </td>
                       <td className={susut < 0 ? 'num neg' : 'num'}>{teksSusut(r.berat_awal, Number(sementara[r.id]) || 0)}</td>
                       <td>
-                        <button type="button" className="mini" onClick={() => keluarkanDariSementara(r)}>Input ulang</button>
+                        <button type="button" className="mini" onClick={() => keluarkanDariSementara(r)} disabled={editId === r.id}>Input ulang</button>
                       </td>
                     </tr>
                   )
