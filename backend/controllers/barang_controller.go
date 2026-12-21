@@ -599,7 +599,18 @@ func BarangList(db *sql.DB) gin.HandlerFunc {
 			args = append(args, s)
 		}
 		// kategori barang yang menunggu konfirmasi (status dikirim): hasil cuci, batal lebur, kiriman dari toko, atau oper ke toko/BP
-		switch c.Query("kategori") {
+		kategori := c.Query("kategori")
+		switch {
+		case strings.HasPrefix(kategori, "oper_"):
+			// oper_bp: dioper ke BP; oper_<id>: dioper ke toko cabang dengan id tersebut
+			if kategori == "oper_bp" {
+				dari += " AND i.status = 'dikirim' AND IFNULL(i.bp_nama,'') <> ''"
+			} else if id, err := strconv.Atoi(strings.TrimPrefix(kategori, "oper_")); err == nil && id > 0 {
+				dari += " AND i.status = 'dikirim' AND IFNULL(i.bp_nama,'') = '' AND i.kirim_ke_location_id = ?"
+				args = append(args, id)
+			}
+		}
+		switch kategori {
 		case "cuci":
 			dari += " AND i.status = 'kembali' AND i.kembali_jenis IN ('cuci_selesai','cuci_batal')"
 		case "lebur":
@@ -742,8 +753,36 @@ func BarangList(db *sql.DB) gin.HandlerFunc {
 			utils.Gagal(c, err)
 			return
 		}
+		// jumlah oper per tujuan: oper_bp untuk BP, oper_<id> untuk tiap toko cabang
+		kategoriJumlah := gin.H{"cuci": nCuci, "lebur": nLebur, "cabang": nCabang, "oper": nOper}
+		operRows, err := db.Query(
+			`SELECT IF(IFNULL(i.bp_nama,'') <> '', -1, i.kirim_ke_location_id) AS tujuan, COUNT(*) `+
+				dariKategori+` AND i.status = 'dikirim' AND (i.kirim_ke_location_id IS NOT NULL OR IFNULL(i.bp_nama,'') <> '') GROUP BY tujuan`,
+			argsKategori...,
+		)
+		if err != nil {
+			utils.Gagal(c, err)
+			return
+		}
+		defer operRows.Close()
+		for operRows.Next() {
+			var tujuan, n int
+			if err := operRows.Scan(&tujuan, &n); err != nil {
+				utils.Gagal(c, err)
+				return
+			}
+			if tujuan == -1 {
+				kategoriJumlah["oper_bp"] = n
+			} else {
+				kategoriJumlah["oper_"+strconv.Itoa(tujuan)] = n
+			}
+		}
+		if err := operRows.Err(); err != nil {
+			utils.Gagal(c, err)
+			return
+		}
 		c.JSON(http.StatusOK, gin.H{"rows": out, "jumlah": jumlah, "ditampilkan": len(out), "ada_lagi": len(out) < jumlah, "batas": batas,
 			"total_gram": totalGram, "total_gram_perak": totalPerak, "total_beli": totalBeli, "total_jual": totalJual,
-			"kategori_jumlah": gin.H{"cuci": nCuci, "lebur": nLebur, "cabang": nCabang, "oper": nOper}})
+			"kategori_jumlah": kategoriJumlah})
 	}
 }

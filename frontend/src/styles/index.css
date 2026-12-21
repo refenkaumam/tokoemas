@@ -831,6 +831,19 @@ tbody tr.baris-kosong:hover { background: transparent; }
 /* layar lebar: header tabel menempel saat daftar panjang digulir */
 @media (min-width: 721px) {
   .table-wrap { max-height: min(72vh, 780px); overflow: auto; }
+
+  /* tabel stok: checkbox, No, dan Barang menempel di kiri saat tabel digeser ke kanan */
+  table.kolom-kiri-tetap .lk1, table.kolom-kiri-tetap .lk2, table.kolom-kiri-tetap .lk3 { position: sticky; background-color: var(--surface); }
+  table.kolom-kiri-tetap .lk1 { left: 0; width: 44px; min-width: 44px; max-width: 44px; z-index: 1; }
+  table.kolom-kiri-tetap .lk2 { left: 44px; width: 96px; min-width: 96px; max-width: 96px; z-index: 1; }
+  table.kolom-kiri-tetap .lk3 { left: 140px; z-index: 1; box-shadow: 2px 0 0 var(--border); }
+  table.kolom-kiri-tetap th.lk1, table.kolom-kiri-tetap th.lk2, table.kolom-kiri-tetap th.lk3 { z-index: 3; background-color: var(--surface-2); }
+  table.kolom-kiri-tetap tbody tr:nth-child(even) .lk1, table.kolom-kiri-tetap tbody tr:nth-child(even) .lk2, table.kolom-kiri-tetap tbody tr:nth-child(even) .lk3 {
+    background-image: linear-gradient(var(--zebra), var(--zebra));
+  }
+  table.kolom-kiri-tetap tbody tr:hover .lk1, table.kolom-kiri-tetap tbody tr:hover .lk2, table.kolom-kiri-tetap tbody tr:hover .lk3 {
+    background-color: var(--row-hover); background-image: none;
+  }
 }
 
 .baris-grid {

@@ -24,7 +24,6 @@ const KATEGORI_KONFIRMASI = [
   ['cuci', 'Barang cuci'],
   ['lebur', 'Barang lebur'],
   ['cabang', 'Kiriman dari toko'],
-  ['oper', 'Oper ke toko / BP'],
 ]
 
 export default function Barang({ me, onUbah }) {
@@ -85,6 +84,8 @@ export default function Barang({ me, onUbah }) {
 
   const tipeLok = (id) => (locations.find((l) => l.id === Number(id)) || {}).type
   const cabangList = locations.filter((l) => l.type === 'cabang')
+  // tab oper dipecah per tujuan: tiap toko cabang dan BP
+  const kategoriTab = [...KATEGORI_KONFIRMASI, ...cabangList.map((l) => [`oper_${l.id}`, `Ke ${l.name}`]), ['oper_bp', 'Ke BP']]
 
   useEffect(() => {
     api('/locations')
@@ -347,7 +348,7 @@ export default function Barang({ me, onUbah }) {
             <button type="button" className={kategoriF === 'semua' ? 'mini primary-fill' : 'mini'} onClick={() => { setKategoriF('semua'); setBatas(LANGKAH_MUAT) }}>
               Semua
             </button>
-            {KATEGORI_KONFIRMASI.map(([kode, label]) => (
+            {kategoriTab.map(([kode, label]) => (
               <button
                 key={kode}
                 type="button"

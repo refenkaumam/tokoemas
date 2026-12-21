@@ -16,14 +16,14 @@ export default function TabelBarang({
   const animasi = useAnimasiDaftar(rows.map((r) => r.id))
   return (
     <div className="table-wrap">
-      <table>
+      <table className="kolom-kiri-tetap">
         <thead>
           <tr>
-            <th>
+            <th className="lk1">
               <input type="checkbox" checked={semuaDipilih} onChange={onToggleSemua} />
             </th>
-            <th>No</th>
-            <th>Barang</th>
+            <th className="lk2">No</th>
+            <th className="lk3">Barang</th>
             <th>Baki</th>
             <th className="num">Berat</th>
             <th>Kondisi</th>
@@ -42,7 +42,7 @@ export default function TabelBarang({
           <AnimatePresence initial={false} custom={animasi.instan}>
           {rows.map((r) => (
             <BarisAnimasi key={r.id} layout={animasi.layout}>
-              <td>
+              <td className="lk1">
                 <input
                   type="checkbox"
                   checked={!!pilih[r.id]}
@@ -50,8 +50,8 @@ export default function TabelBarang({
                   onChange={() => onToggle(r.id)}
                 />
               </td>
-              <td>{r.item_no}</td>
-              <td>
+              <td className="lk2">{r.item_no}</td>
+              <td className="lk3">
                 {bisaEdit && r.status === 'tersedia' && r.jenis !== 'hasil_lebur' ? (
                   <button type="button" className="link-barang" onClick={() => onEdit(r)} title="Klik untuk edit barang">
                     {r.item_name} {r.karat}
@@ -66,6 +66,11 @@ export default function TabelBarang({
                   </button>
                 ) : (
                   <>{r.item_name} {r.karat}</>
+                )}
+                {r.status === 'dikirim' && (r.tujuan_id > 0 || r.bp_nama) && (
+                  <div>
+                    <span className="tag out">→ {r.tujuan_id > 0 ? r.tujuan : r.bp_nama}</span>
+                  </div>
                 )}
                 {r.talangan && (
                   <div>
