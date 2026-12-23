@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -96,6 +97,16 @@ func jenisDariAksi(action, tabel string) string {
 	return "talangan"
 }
 
+// bulatRiwayat membulatkan angka non-uang ke 3 desimal dan membersihkan trailing zero,
+// misalnya 0.10000000000000009 -> "0.1", -0.010000000000000009 -> "-0.01", -0.0001 -> "0".
+func bulatRiwayat(x float64) string {
+	v := math.Round(x*1000) / 1000
+	if v == 0 { // hindari "-0"
+		v = 0
+	}
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
 func ringkasDetail(baru sql.NullString) string {
 	if !baru.Valid || baru.String == "" {
 		return ""
@@ -116,6 +127,8 @@ func ringkasDetail(baru sql.NullString) string {
 			teks := strconv.FormatFloat(x, 'f', -1, 64)
 			if uangRiwayat[k.kunci] {
 				teks = utils.RupiahTeks(x)
+			} else {
+				teks = bulatRiwayat(x)
 			}
 			bagian = append(bagian, k.label+": "+teks)
 		case string, bool:

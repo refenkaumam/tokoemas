@@ -3,6 +3,7 @@ package services
 import (
 	"bytes"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -28,6 +29,16 @@ func contohHalaman(n int) []HalamanLaporanCuci {
 	return []HalamanLaporanCuci{h}
 }
 
+func pdfTeks(halaman []HalamanLaporanCuci) string {
+	pdf := BuatPDFLaporanCuci(halaman, "pj1")
+	pdf.SetCompression(false)
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		return ""
+	}
+	return buf.String()
+}
+
 func TestPDFLaporanCuci(t *testing.T) {
 	for _, n := range []int{1, 8, 60} {
 		var buf bytes.Buffer
@@ -40,6 +51,30 @@ func TestPDFLaporanCuci(t *testing.T) {
 		if out := os.Getenv("PDF_UJI_OUT"); out != "" && n == 8 {
 			os.WriteFile(out, buf.Bytes(), 0o644)
 		}
+	}
+}
+
+func TestPDFLaporanCuciLabelRincian(t *testing.T) {
+	// contohHalaman(8) memuat kadar muda (8K), tua (17K, 18K, 16K), dan lain (925)
+	teks := pdfTeks(contohHalaman(8))
+	for _, label := range []string{"TOTAL \\(semua barang / semua berat\\)", "TOTAL KADAR MUDA", "TOTAL KADAR TUA", "TOTAL KADAR LAIN", "<= 12K", ">= 13K"} {
+		if !strings.Contains(teks, label) {
+			t.Errorf("PDF tidak memuat %q", label)
+		}
+	}
+	// teks dengan kurung di-escape oleh PDF; pastikan label rincian lain tetap utuh
+	if !strings.Contains(teks, "TOTAL KADAR LAIN \\(perak / tanpa K\\)") {
+		t.Error("PDF tidak memuat label kadar lain lengkap")
+	}
+	// font PDF cp1252 tidak punya simbol ≤/≥, jadi tidak boleh tercetak
+	if strings.Contains(teks, "≤") || strings.Contains(teks, "≥") {
+		t.Error("PDF memuat simbol ≤/≥ yang tidak didukung font")
+	}
+
+	// baris bernilai nol disembunyikan: hanya 8K -> hanya kadar muda yang tampil
+	muda := pdfTeks(contohHalaman(1))
+	if !strings.Contains(muda, "TOTAL KADAR MUDA") || strings.Contains(muda, "TOTAL KADAR TUA") || strings.Contains(muda, "TOTAL KADAR LAIN") {
+		t.Error("hanya baris kadar muda yang seharusnya tampil untuk barang 8K")
 	}
 }
 

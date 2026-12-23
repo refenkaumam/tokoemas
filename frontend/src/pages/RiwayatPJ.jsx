@@ -88,7 +88,8 @@ export default function RiwayatPJ() {
             <thead>
               <tr>
                 <th>Batch</th><th>Tanggal</th><th>Status</th><th>Barang</th><th>Berat awal</th>
-                <th>{jenis === 'lebur' ? 'Leburan kotor' : 'Berat sesudah'}</th><th>Susut</th>
+                <th>{jenis === 'lebur' ? 'Leburan kotor' : 'Berat sesudah'}</th>
+                <th title={jenis === 'lebur' ? 'Berat sumber − cukim' : 'Berat awal − berat sesudah'}>Susut{jenis === 'lebur' && <span className="muted"> (sumber − cukim)</span>}</th>
                 <th>{jenis === 'lebur' ? 'Cukim' : 'Pencuci'}</th><th>Dibuat oleh</th>
               </tr>
             </thead>

@@ -13,3 +13,17 @@ func TestRingkasDetailAngkaBesar(t *testing.T) {
 		t.Errorf("dapat %q, mau %q", got, want)
 	}
 }
+
+// angka non-uang dibulatkan 3 desimal: float panjang dibersihkan, trailing zero dihapus, -0 jadi 0
+func TestRingkasDetailPembulatan(t *testing.T) {
+	cases := []struct{ masuk, mau string }{
+		{`{"susut":0.10000000000000009}`, "Susut (g): 0.1"},
+		{`{"susut":-0.010000000000000009}`, "Susut (g): -0.01"},
+		{`{"susut":-0.0001}`, "Susut (g): 0"},
+	}
+	for _, c := range cases {
+		if got := ringkasDetail(sql.NullString{Valid: true, String: c.masuk}); got != c.mau {
+			t.Errorf("ringkasDetail(%s) = %q, mau %q", c.masuk, got, c.mau)
+		}
+	}
+}

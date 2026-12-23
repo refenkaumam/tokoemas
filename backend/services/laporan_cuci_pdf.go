@@ -172,14 +172,15 @@ func BuatPDFLaporanCuci(halaman []HalamanLaporanCuci, user string) *fpdf.Fpdf {
 		batasMuda := strconv.Itoa(BatasKadarTua - 1)
 		batasTua := strconv.Itoa(BatasKadarTua)
 		// baris bernilai nol disembunyikan agar ringkasan tidak ramai
+		// font PDF standard (cp1252) tidak punya simbol <= / >= (≤/≥), jadi pakai <= dan >=
 		if nMuda > 0 {
-			baris("    Kadar muda", "<= "+batasMuda+"K", nMuda, bMuda, false)
+			baris("    TOTAL KADAR MUDA", "<= "+batasMuda+"K", nMuda, bMuda, false)
 		}
 		if nTua > 0 {
-			baris("    Kadar tua", ">= "+batasTua+"K", nTua, bTua, false)
+			baris("    TOTAL KADAR TUA", ">= "+batasTua+"K", nTua, bTua, false)
 		}
 		if nLain > 0 {
-			baris("    Kadar lain (perak / tanpa K)", "", nLain, bLain, false)
+			baris("    TOTAL KADAR LAIN (perak / tanpa K)", "", nLain, bLain, false)
 		}
 	}
 	return pdf

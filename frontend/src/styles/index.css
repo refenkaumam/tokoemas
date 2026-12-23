@@ -836,7 +836,10 @@ tbody tr.baris-kosong:hover { background: transparent; }
   table.kolom-kiri-tetap .lk1, table.kolom-kiri-tetap .lk2, table.kolom-kiri-tetap .lk3 { position: sticky; background-color: var(--surface); }
   table.kolom-kiri-tetap .lk1 { left: 0; width: 44px; min-width: 44px; max-width: 44px; z-index: 1; }
   table.kolom-kiri-tetap .lk2 { left: 44px; width: 96px; min-width: 96px; max-width: 96px; z-index: 1; }
-  table.kolom-kiri-tetap .lk3 { left: 140px; z-index: 1; box-shadow: 2px 0 0 var(--border); }
+  table.kolom-kiri-tetap .lk3 { left: 140px; width: 220px; min-width: 220px; max-width: 220px; z-index: 1; box-shadow: 2px 0 0 var(--border); }
+  /* nama barang satu baris dengan elipsis; nama lengkap ada di atribut title */
+  table.kolom-kiri-tetap .lk3 .nama-barang { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.kolom-kiri-tetap .lk3 .link-barang { display: block; max-width: 100%; }
   table.kolom-kiri-tetap th.lk1, table.kolom-kiri-tetap th.lk2, table.kolom-kiri-tetap th.lk3 { z-index: 3; background-color: var(--surface-2); }
   table.kolom-kiri-tetap tbody tr:nth-child(even) .lk1, table.kolom-kiri-tetap tbody tr:nth-child(even) .lk2, table.kolom-kiri-tetap tbody tr:nth-child(even) .lk3 {
     background-image: linear-gradient(var(--zebra), var(--zebra));
@@ -844,6 +847,11 @@ tbody tr.baris-kosong:hover { background: transparent; }
   table.kolom-kiri-tetap tbody tr:hover .lk1, table.kolom-kiri-tetap tbody tr:hover .lk2, table.kolom-kiri-tetap tbody tr:hover .lk3 {
     background-color: var(--row-hover); background-image: none;
   }
+}
+
+/* tablet: kolom Barang lebih ramping agar ruang scroll kanan tetap cukup */
+@media (min-width: 721px) and (max-width: 1023px) {
+  table.kolom-kiri-tetap .lk3 { width: 190px; min-width: 190px; max-width: 190px; }
 }
 
 .baris-grid {

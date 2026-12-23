@@ -13,6 +13,22 @@ import Spinner from '../common/Spinner'
 const formatGram = (v) => String(gram(v))
 // berat bisa bertambah setelah cuci (pasang permata, patri), jadi susut negatif ditulis sebagai tambah
 const teksSusut = (awal, sesudah) => (awal - sesudah < 0 ? `+${gram(sesudah - awal)} g (tambah)` : `${gram(awal - sesudah)} g`)
+// koma desimal Indonesia (2,04) dibaca sebagai titik; format ganda seperti 1.2.3 atau 2,0,4 ditolak
+const normalBerat = (v) => String(v ?? '').trim().replace(',', '.')
+const polaBerat = /^\d+(\.\d+)?$/
+const parseBerat = (v) => {
+  const s = normalBerat(v)
+  return polaBerat.test(s) ? Number(s) : NaN
+}
+const galatBerat = (v) => {
+  const s = normalBerat(v)
+  if (s === '') return 'Isi berat sesudah lebih dari 0 dan maksimal 100000 g'
+  if (!polaBerat.test(s)) return 'Format berat tidak valid (pakai angka, contoh 2,04 atau 2.04)'
+  const n = Number(s)
+  if (n <= 0) return 'Berat sesudah harus lebih dari 0'
+  if (n > 100000) return 'Berat sesudah maksimal 100000 g'
+  return ''
+}
 const KUNCI_SEMENTARA = 'cuci-berat-sementara'
 
 // penyimpanan sementara berat yang sudah diinput disimpan di browser supaya tidak hilang saat halaman dimuat ulang
@@ -75,7 +91,10 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
   const animasi = useAnimasiDaftar(tampilItems.map((r) => r.id))
 
   const totalAwal = sudahDiinput.reduce((s, r) => s + r.berat_awal, 0)
-  const totalSesudah = sudahDiinput.reduce((s, r) => s + (Number(sementara[r.id]) || 0), 0)
+  const totalSesudah = sudahDiinput.reduce((s, r) => {
+    const n = parseBerat(sementara[r.id])
+    return s + (Number.isFinite(n) ? n : 0)
+  }, 0)
 
   // simpan penyimpanan sementara di browser
   useEffect(() => {
@@ -141,20 +160,28 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
   }
 
   const beratValid = (r, v) => {
-    const n = Number(v)
-    return v !== '' && n > 0 && n <= 100000
+    const n = parseBerat(v)
+    return Number.isFinite(n) && n > 0 && n <= 100000
   }
+
+  const butuhKonfirmasiNaik = (r, n) => n > r.berat_awal * 1.2
 
   // Next: simpan berat barang yang sedang giliran ke penyimpanan sementara lalu lanjut ke barang berikutnya
   function lanjut(e) {
     e.preventDefault()
     if (!giliran) return
-    if (!beratValid(giliran, nilai)) {
-      setGalat('Isi berat sesudah lebih dari 0 dan maksimal 100000 g')
+    const g = galatBerat(nilai)
+    if (g) {
+      setGalat(g)
+      return
+    }
+    const n = parseBerat(nilai)
+    if (butuhKonfirmasiNaik(giliran, n) &&
+        !window.confirm(`Berat sesudah ${giliran.item_no} ${giliran.item_name} naik lebih dari 20% dari berat awal (${gram(giliran.berat_awal)} g → ${gram(n)} g). Lanjut simpan?`)) {
       return
     }
     setGalat('')
-    setSementara((p) => ({ ...p, [giliran.id]: nilai }))
+    setSementara((p) => ({ ...p, [giliran.id]: String(n) }))
     setEditId(null)
     setPilihId(null)
   }
@@ -182,9 +209,14 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
 
   async function selesaiBarang(e) {
     e.preventDefault()
+    if (editId !== null) return
     const salah = sudahDiinput.find((r) => !beratValid(r, sementara[r.id]))
     if (salah) {
       onError(`Berat sesudah ${salah.item_name} tidak valid (harus lebih dari 0 dan maksimal 100000 g)`)
+      return
+    }
+    const naik = sudahDiinput.find((r) => butuhKonfirmasiNaik(r, parseBerat(sementara[r.id])))
+    if (naik && !window.confirm(`Berat sesudah ${naik.item_no} ${naik.item_name} naik lebih dari 20% dari berat awal (${gram(naik.berat_awal)} g → ${gram(parseBerat(sementara[naik.id]))} g). Tetap simpan?`)) {
       return
     }
     onMulai()
@@ -194,7 +226,7 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
         method: 'POST',
         body: JSON.stringify({
           finish_date: tglItem,
-          items: sudahDiinput.map((r) => ({ item_id: r.id, weight_after: Number(sementara[r.id]) })),
+          items: sudahDiinput.map((r) => ({ item_id: r.id, weight_after: parseBerat(sementara[r.id]) })),
         }),
       })
       batalInput()
@@ -305,9 +337,8 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
               <label>Berat sesudah cuci (g)</label>
               <input
                 key={giliran.id}
-                type="number"
-                step="0.001"
-                min="0.001"
+                type="text"
+                inputMode="decimal"
                 value={nilai}
                 onChange={(e) => setNilai(e.target.value)}
                 placeholder={`berat awal ${gram(giliran.berat_awal)}`}
@@ -317,8 +348,8 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
             <div>
               <label>Susut</label>
               <div className="muted" style={{ paddingTop: 10 }}>
-                {nilai !== '' ? teksSusut(giliran.berat_awal, Number(nilai) || 0) : '-'}
-                {Number(nilai) > giliran.berat_awal * 1.2 && <div style={{ color: 'var(--err-text)' }}>Naik lebih dari 20%, cek lagi angkanya</div>}
+                {nilai !== '' ? teksSusut(giliran.berat_awal, Number.isFinite(parseBerat(nilai)) ? parseBerat(nilai) : 0) : '-'}
+                {Number.isFinite(parseBerat(nilai)) && butuhKonfirmasiNaik(giliran, parseBerat(nilai)) && <div style={{ color: 'var(--err-text)' }}>Naik lebih dari 20%, cek lagi angkanya</div>}
               </div>
             </div>
           </div>
@@ -349,21 +380,24 @@ export default function BarangDiPencuci({ items, fp, statusF, locations, bisaCat
               </thead>
               <tbody>
                 {sudahDiinput.map((r) => {
-                  const susut = r.berat_awal - (Number(sementara[r.id]) || 0)
+                  const n = parseBerat(sementara[r.id])
+                  const susut = r.berat_awal - (Number.isFinite(n) ? n : 0)
                   return (
                     <tr key={r.id}>
                       <td>{r.item_no} {r.item_name} {r.karat}</td>
                       <td className="num">{gram(r.berat_awal)} g</td>
                       <td>
                         <input
-                          type="number"
-                          step="0.001"
-                          min="0.001"
+                          type="text"
+                          inputMode="decimal"
                           value={sementara[r.id]}
                           onChange={(e) => ubahSementara(r, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.preventDefault()
+                          }}
                         />
                       </td>
-                      <td className={susut < 0 ? 'num neg' : 'num'}>{teksSusut(r.berat_awal, Number(sementara[r.id]) || 0)}</td>
+                      <td className={susut < 0 ? 'num neg' : 'num'}>{teksSusut(r.berat_awal, Number.isFinite(n) ? n : 0)}</td>
                       <td>
                         <button type="button" className="mini" onClick={() => keluarkanDariSementara(r)} disabled={editId === r.id}>Input ulang</button>
                       </td>

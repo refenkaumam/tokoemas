@@ -856,6 +856,11 @@ func CuciSelesaiBarang(db *sql.DB) gin.HandlerFunc {
 			totalSusut += b.Awal - after
 			jobs[b.Job] = true
 		}
+		// dibulatkan 3 desimal supaya audit log tidak menyimpan float panjang (0.10000000000000009), dan tidak -0
+		totalSusut = bulat3(totalSusut)
+		if totalSusut == 0 {
+			totalSusut = 0
+		}
 		for job := range jobs {
 			var sisa int
 			tx.QueryRow("SELECT COUNT(*) FROM items WHERE washing_job_id = ? AND status = 'cuci' AND is_void = FALSE", job).Scan(&sisa)

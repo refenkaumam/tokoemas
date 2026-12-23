@@ -53,19 +53,19 @@ export default function TabelBarang({
               <td className="lk2">{r.item_no}</td>
               <td className="lk3">
                 {bisaEdit && r.status === 'tersedia' && r.jenis !== 'hasil_lebur' ? (
-                  <button type="button" className="link-barang" onClick={() => onEdit(r)} title="Klik untuk edit barang">
-                    {r.item_name} {r.karat}
+                  <button type="button" className="link-barang" onClick={() => onEdit(r)} title={`${r.item_name} ${r.karat} — klik untuk edit barang`}>
+                    <span className="nama-barang">{r.item_name} {r.karat}</span>
                   </button>
                 ) : (r.status === 'digadai' || r.status === 'tidak_ditebus') && onGadai ? (
-                  <button type="button" className="link-barang" onClick={() => onGadai(r)} title="Klik untuk melihat gadai">
-                    {r.item_name} {r.karat}
+                  <button type="button" className="link-barang" onClick={() => onGadai(r)} title={`${r.item_name} ${r.karat} — klik untuk melihat gadai`}>
+                    <span className="nama-barang">{r.item_name} {r.karat}</span>
                   </button>
                 ) : r.status === 'terjual' && r.metode && onJual ? (
-                  <button type="button" className="link-barang" onClick={() => onJual(r)} title="Klik untuk mengubah atau membatalkan penjualan">
-                    {r.item_name} {r.karat}
+                  <button type="button" className="link-barang" onClick={() => onJual(r)} title={`${r.item_name} ${r.karat} — klik untuk mengubah atau membatalkan penjualan`}>
+                    <span className="nama-barang">{r.item_name} {r.karat}</span>
                   </button>
                 ) : (
-                  <>{r.item_name} {r.karat}</>
+                  <span className="nama-barang" title={`${r.item_name} ${r.karat}`}>{r.item_name} {r.karat}</span>
                 )}
                 {r.status === 'dikirim' && (r.tujuan_id > 0 || r.bp_nama) && (
                   <div>
